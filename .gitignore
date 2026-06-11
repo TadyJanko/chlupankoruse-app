@@ -1,0 +1,14 @@
+.venv/
+.venv312/
+__pycache__/
+*.py[cod]
+.DS_Store
+filter_run.log
+*.log
+
+# Test artifacts
+chlupankoruse_cache_test.json
+chlupankoruse_videos_test.txt
+
+# Legacy (migrated to tadyjanko_videos.txt)
+video_titles.txt
