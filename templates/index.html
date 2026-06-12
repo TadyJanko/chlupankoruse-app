@@ -91,38 +91,6 @@
       font-size: 0.85em;
     }
 
-    section.channel {
-      margin-bottom: 2.5rem;
-    }
-
-    .channel-header {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      margin-bottom: 1rem;
-      padding-bottom: 0.5rem;
-      border-bottom: 2px solid #2a3140;
-    }
-
-    .channel-header.tadyjanko { border-bottom-color: #e85d4c; }
-    .channel-header.chlupak { border-bottom-color: #4caf82; }
-    .channel-header.honzajiruse { border-bottom-color: #5b8def; }
-
-    .channel-header h2 {
-      font-size: 1.35rem;
-      font-weight: 700;
-      letter-spacing: 0.03em;
-    }
-
-    .channel-count {
-      font-size: 0.8rem;
-      color: #8b95a8;
-      background: #181c24;
-      padding: 0.15rem 0.55rem;
-      border-radius: 999px;
-      border: 1px solid #2a3140;
-    }
-
     .video-list {
       list-style: none;
       display: flex;
@@ -219,14 +187,6 @@
         font-size: 0.85rem;
       }
 
-      section.channel {
-        margin-bottom: 2rem;
-      }
-
-      .channel-header h2 {
-        font-size: 1.15rem;
-      }
-
       .video-list {
         gap: 0.65rem;
       }
@@ -289,36 +249,28 @@
     <header>
       <span class="tag">#chlupankoruse</span>
       <h1>Chlupánkoruše</h1>
-      <p class="subtitle">Všechna videa se hashtagem z Tady Jánka, Chlupaka a Honzy Jiruše</p>
+      <p class="subtitle">Zde můžete najít videa vaší oblíbené trojice na jednom místě. Nenechte si utéct žádné video!</p>
       <p class="stats"><strong>{{ total }}</strong> videí celkem</p>
     </header>
 
     {% if not videos %}
     <p class="empty">Zatím žádná videa. Spusť <code>python update_light.py</code> nebo <code>python update_full.py</code>.</p>
     {% else %}
-      {% for channel_key, channel_videos in grouped.items() %}
-      <section class="channel">
-        <div class="channel-header {{ channel_key }}">
-          <h2>{{ channel_labels.get(channel_key, channel_key) }}</h2>
-          <span class="channel-count">{{ channel_videos | length }}</span>
-        </div>
-        <ul class="video-list">
-          {% for video in channel_videos %}
-          <li>
-            <a class="video-card" href="{{ video.url }}" target="_blank" rel="noopener noreferrer">
-              <div class="thumb-wrap">
-                <img src="{{ video.thumbnail }}" alt="{{ video.title }}" loading="lazy">
-              </div>
-              <div class="video-body">
-                <p class="video-title">{{ video.title }}</p>
-                <p class="video-meta">YouTube · {{ video.channel_label }}</p>
-              </div>
-            </a>
-          </li>
-          {% endfor %}
-        </ul>
-      </section>
+    <ul class="video-list">
+      {% for video in videos %}
+      <li>
+        <a class="video-card" href="{{ video.url }}" target="_blank" rel="noopener noreferrer">
+          <div class="thumb-wrap">
+            <img src="{{ video.thumbnail }}" alt="{{ video.title }}" loading="lazy">
+          </div>
+          <div class="video-body">
+            <p class="video-title">{{ video.title }}</p>
+                <p class="video-meta">{% if video.published_label %}{{ video.published_label }} · {% endif %}{{ video.channel_label }}</p>
+          </div>
+        </a>
+      </li>
       {% endfor %}
+    </ul>
     {% endif %}
   </div>
 </body>

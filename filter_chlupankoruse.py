@@ -24,6 +24,10 @@ DESCRIPTION_PATTERNS = (
     r'"shortDescription":"((?:\\.|[^"\\])*)"',
     r'"description":\{"simpleText":"((?:\\.|[^"\\])*)"',
 )
+PUBLISHED_PATTERNS = (
+    r'"datePublished":"([^"]+)"',
+    r'"publishDate":"([^"]+)"',
+)
 
 
 def load_cache(path: str) -> Dict[str, dict]:
@@ -50,7 +54,7 @@ def collect_channel_videos(
         if limit is not None:
             channel_videos = channel_videos[:limit]
 
-        for video in channel_videos:
+        for index, video in enumerate(channel_videos):
             video_id = video.get("id")
             if not video_id:
                 continue
@@ -60,6 +64,8 @@ def collect_channel_videos(
                     "title": video["title"],
                     "channel": channel.key,
                     "channel_name": channel.name,
+                    "published": video.get("published", ""),
+                    "list_index": index,
                 }
             )
     return videos
@@ -69,8 +75,8 @@ def has_hashtag(description: str) -> bool:
     return HASHTAG.lower() in description.lower()
 
 
-def fetch_description(video_id: str) -> Optional[str]:
-    """Fetch video description with a single lightweight HTTP request."""
+def fetch_video_metadata(video_id: str) -> Tuple[Optional[str], Optional[str]]:
+    """Fetch video description and publish date from the watch page."""
     url = f"https://www.youtube.com/watch?v={video_id}"
     request = Request(url, headers={"User-Agent": USER_AGENT})
 
@@ -86,20 +92,36 @@ def fetch_description(video_id: str) -> Optional[str]:
                 time.sleep(wait)
                 continue
             print(f"  Failed to fetch {video_id}: {exc}")
-            return None
+            return None, None
         except Exception as exc:
             print(f"  Failed to fetch {video_id}: {exc}")
-            return None
+            return None, None
     else:
-        return None
+        return None, None
 
+    description = None
     for pattern in DESCRIPTION_PATTERNS:
         match = re.search(pattern, html)
         if match:
-            return json.loads(f'"{match.group(1)}"')
+            description = json.loads(f'"{match.group(1)}"')
+            break
 
-    print(f"  No description found for {video_id}")
-    return None
+    published = None
+    for pattern in PUBLISHED_PATTERNS:
+        match = re.search(pattern, html)
+        if match:
+            published = match.group(1)
+            break
+
+    if description is None:
+        print(f"  No description found for {video_id}")
+
+    return description, published
+
+
+def fetch_description(video_id: str) -> Optional[str]:
+    description, _ = fetch_video_metadata(video_id)
+    return description
 
 
 def load_matching_ids(output_file: str) -> Set[str]:
@@ -137,18 +159,23 @@ def build_chlupankoruse_list(
         label = "all" if force_recheck else "new"
         print(f"Checking descriptions for {len(to_check)} {label} video(s)...")
         for index, video in enumerate(to_check, start=1):
-            description = fetch_description(video["id"])
+            description, published = fetch_video_metadata(video["id"])
             if description is None:
                 if index < len(to_check):
                     time.sleep(REQUEST_DELAY_SEC)
                 continue
 
-            cache[video["id"]] = {
+            entry = {
                 "has_hashtag": has_hashtag(description),
                 "title": video["title"],
                 "channel": video["channel"],
                 "channel_name": video["channel_name"],
             }
+            if published:
+                entry["published"] = published
+            elif video.get("published"):
+                entry["published"] = video["published"]
+            cache[video["id"]] = entry
             if index % 25 == 0 or index == len(to_check):
                 print(f"  Checked {index}/{len(to_check)}")
             if index < len(to_check):

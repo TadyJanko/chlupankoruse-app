@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1115">
+  <title>Admin — Chlupánkoruše</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: #0f1115;
+      color: #eef1f6;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem;
+    }
+    .card {
+      width: 100%;
+      max-width: 380px;
+      background: #181c24;
+      border: 1px solid #2a3140;
+      border-radius: 12px;
+      padding: 2rem 1.5rem;
+    }
+    h1 {
+      font-size: 1.35rem;
+      margin-bottom: 0.35rem;
+    }
+    .sub {
+      color: #8b95a8;
+      font-size: 0.9rem;
+      margin-bottom: 1.5rem;
+    }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: #8b95a8;
+      margin-bottom: 0.4rem;
+    }
+    input[type="password"] {
+      width: 100%;
+      padding: 0.75rem 0.85rem;
+      border-radius: 8px;
+      border: 1px solid #2a3140;
+      background: #0f1115;
+      color: #eef1f6;
+      font-size: 1rem;
+      margin-bottom: 1rem;
+    }
+    button {
+      width: 100%;
+      padding: 0.8rem;
+      border: none;
+      border-radius: 8px;
+      background: #f4c430;
+      color: #0f1115;
+      font-weight: 600;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    button:active { opacity: 0.9; }
+    .error {
+      background: rgba(232, 93, 76, 0.15);
+      border: 1px solid #e85d4c;
+      color: #ffb4aa;
+      padding: 0.65rem 0.85rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      margin-bottom: 1rem;
+    }
+    .back {
+      display: block;
+      text-align: center;
+      margin-top: 1.25rem;
+      color: #8b95a8;
+      font-size: 0.85rem;
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Admin</h1>
+    <p class="sub">Chlupánkoruše</p>
+
+    {% if error %}
+    <p class="error">{{ error }}</p>
+    {% endif %}
+
+    <form method="post">
+      <label for="password">Heslo</label>
+      <input type="password" id="password" name="password" autocomplete="current-password" required autofocus>
+      <button type="submit">Přihlásit se</button>
+    </form>
+
+    <a class="back" href="{{ url_for('index') }}">← Zpět na web</a>
+  </div>
+</body>
+</html>

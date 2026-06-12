@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1115">
+  <title>Admin — Chlupánkoruše</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: #0f1115;
+      color: #eef1f6;
+      line-height: 1.5;
+      min-height: 100vh;
+      min-height: 100dvh;
+    }
+    .wrap {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 3rem;
+      padding-left: max(1.25rem, env(safe-area-inset-left));
+      padding-right: max(1.25rem, env(safe-area-inset-right));
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    h1 { font-size: 1.5rem; }
+    .sub { color: #8b95a8; font-size: 0.9rem; margin-top: 0.25rem; }
+    .logout {
+      color: #8b95a8;
+      font-size: 0.85rem;
+      text-decoration: none;
+      white-space: nowrap;
+      padding-top: 0.2rem;
+    }
+    .stat {
+      background: #181c24;
+      border: 1px solid #2a3140;
+      border-radius: 10px;
+      padding: 1rem 1.15rem;
+      margin-bottom: 1.5rem;
+    }
+    .stat strong { font-size: 1.5rem; }
+    .stat span { color: #8b95a8; font-size: 0.9rem; }
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      margin-bottom: 2rem;
+    }
+    .action-form button {
+      width: 100%;
+      text-align: left;
+      padding: 1rem 1.15rem;
+      border-radius: 10px;
+      border: 1px solid #2a3140;
+      background: #181c24;
+      color: #eef1f6;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .action-form button:hover { border-color: #c49a12; }
+    .action-form button:active { background: #1e2430; }
+    .action-form button:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+    .btn-title {
+      display: block;
+      font-weight: 600;
+      font-size: 1rem;
+      margin-bottom: 0.25rem;
+    }
+    .btn-desc {
+      display: block;
+      font-size: 0.82rem;
+      color: #8b95a8;
+      font-weight: 400;
+    }
+    .btn-light .btn-title { color: #4caf82; }
+    .btn-full .btn-title { color: #f4c430; }
+    .result {
+      background: #181c24;
+      border: 1px solid #4caf82;
+      border-radius: 10px;
+      padding: 1rem 1.15rem;
+      margin-bottom: 1.5rem;
+    }
+    .result h2 {
+      font-size: 1rem;
+      color: #4caf82;
+      margin-bottom: 0.75rem;
+    }
+    .result ul {
+      margin: 0.5rem 0 0 1.1rem;
+      font-size: 0.88rem;
+    }
+    .result li { margin-bottom: 0.25rem; }
+    .log {
+      margin-top: 1rem;
+      background: #0f1115;
+      border: 1px solid #2a3140;
+      border-radius: 8px;
+      padding: 0.75rem;
+      font-family: ui-monospace, monospace;
+      font-size: 0.72rem;
+      color: #8b95a8;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+    .back {
+      color: #8b95a8;
+      font-size: 0.85rem;
+      text-decoration: none;
+    }
+    #loading {
+      display: none;
+      text-align: center;
+      color: #f4c430;
+      font-size: 0.9rem;
+      margin-bottom: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Admin</h1>
+        <p class="sub">Správa videí</p>
+      </div>
+      <a class="logout" href="{{ url_for('admin_logout') }}">Odhlásit</a>
+    </header>
+
+    <div class="stat">
+      <strong>{{ total }}</strong>
+      <span> videí s #chlupankoruse</span>
+    </div>
+
+  {% if last_result %}
+    <div class="result">
+      <h2>
+        {% if last_result.kind == 'light' %}
+        Lehká aktualizace dokončena
+        {% else %}
+        Plná aktualizace dokončena
+        {% endif %}
+      </h2>
+      <p>Zkontrolováno popisů: <strong>{{ last_result.checked }}</strong></p>
+      <p>Celkem v seznamu: <strong>{{ last_result.total }}</strong></p>
+      {% if last_result.newly_added %}
+      <p>Nově přidaná videa ({{ last_result.newly_added | length }}):</p>
+      <ul>
+        {% for video in last_result.newly_added %}
+        <li>[{{ video.channel }}] {{ video.title }}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+      {% if last_result.log %}
+      <div class="log">{{ last_result.log }}</div>
+      {% endif %}
+    </div>
+  {% endif %}
+
+    <p id="loading">Probíhá aktualizace, může to trvat několik minut…</p>
+
+    <div class="actions">
+      <form class="action-form btn-light" method="post" action="{{ url_for('admin_update_light') }}" onsubmit="return startUpdate(this)">
+        <button type="submit">
+          <span class="btn-title">Lehká aktualizace</span>
+          <span class="btn-desc">Nová videa z RSS + kontrola popisů, které ještě nejsou v cache (~sekundy)</span>
+        </button>
+      </form>
+
+      <form class="action-form btn-full" method="post" action="{{ url_for('admin_update_full') }}" onsubmit="return startUpdate(this)">
+        <button type="submit">
+          <span class="btn-title">Plná aktualizace</span>
+          <span class="btn-desc">Stáhnout všechna videa ze všech kanálů a znovu zkontrolovat všechny popisy (~15 min)</span>
+        </button>
+      </form>
+    </div>
+
+    <a class="back" href="{{ url_for('index') }}">← Zpět na web</a>
+  </div>
+
+  <script>
+    function startUpdate(form) {
+      document.getElementById('loading').style.display = 'block';
+      form.querySelector('button').disabled = true;
+      document.querySelectorAll('.action-form button').forEach(function(btn) {
+        btn.disabled = true;
+      });
+      return true;
+    }
+  </script>
+</body>
+</html>
